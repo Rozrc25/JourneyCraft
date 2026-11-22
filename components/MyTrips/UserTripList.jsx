@@ -1,106 +1,71 @@
-import { View, Text, Image, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import React from "react";
-import moment from "moment";
-import { Colors } from "../../constants/Colors";
-import UserTripCard from "./UserTripCard";
 import { useRouter } from "expo-router";
+import { Colors } from "../../constants/Colors";
+import { confirmDeleteTrip } from "../../utils/tripHelpers";
+import TripHeroCard from "./TripHeroCard";
+import UserTripCard from "./UserTripCard";
 
-export default function UserTripList({ userTrips }) {
-  // Check if userTrips has at least one trip
-  if (!userTrips || userTrips.length === 0) {
-    return <Text>No trips available.</Text>;
-  }
-
-  const latestTrip = JSON.parse(userTrips[0].tripData);
+/**
+ * `trips` are already parsed and sorted (see sortTrips). The first one is featured;
+ * `onDelete(docId)` lets the parent drop a trip from its list once it's deleted.
+ */
+export default function UserTripList({ trips, onDelete, afterFeatured }) {
   const router = useRouter();
-  const otherTrips = userTrips.slice(1);
+
+  if (!trips || trips.length === 0) return null;
+
+  const [featured, ...others] = trips;
+  const openTrip = (trip) =>
+    router.push({
+      pathname: "trip-details",
+      params: { trip: JSON.stringify(trip.raw) },
+    });
+  const askDelete = (trip) => confirmDeleteTrip(trip.docId, trip.name, onDelete);
 
   return (
-    <View style={{ marginTop: 15 }}>
-      <View>
-        {latestTrip.locationInfo.photoRef ? (
-          <Image
-            style={{
-              width: "100%",
-              height: 200,
-              objectFit: "cover",
-              borderRadius: 15,
-            }}
-            source={{
-              uri:
-                "https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photo_reference=" +
-                latestTrip.locationInfo.photoRef +
-                "&key=" +
-                process.env.EXPO_PUBLIC_GOOGLE_MAP_KEY,
-            }}
-          />
-        ) : (
-          <Image
-            source={require("./../../assets/images/abu dhabi.jpg")}
-            style={{
-              width: "100%",
-              height: 200,
-              objectFit: "cover",
-              borderRadius: 15,
-            }}
-          />
-        )}
-        <View style={{ marginTop: 15 }}>
-          <Text style={{ fontFamily: "outfit-Medium", fontSize: 18 }}>
-            {latestTrip.locationInfo?.name || "Unknown Destination"}
-          </Text>
-          <View style={{ display: "flex", flexDirection: "row" }}>
-            <Text style={{ fontFamily: "outfit", fontSize: 18 }}>
-              {moment.utc(latestTrip.startDate).format("Do MMM YYYY")}
-            </Text>
-            <Text style={{ fontSize: 15 }}>
-              {" " + latestTrip?.travelerCount?.title}
-              {latestTrip?.travelerCount?.icon}
-            </Text>
-          </View>
-          <TouchableOpacity
-            style={{
-              backgroundColor: Colors.PRIMARY,
-              padding: 10,
-              borderRadius: 10,
-              marginTop: 10,
-            }}
-            onPress={() =>
-              router.push({
-                pathname: "trip-details",
-                params: {
-                  trip: JSON.stringify(userTrips[0]),
-                },
-              })
-            }
-          >
-            <Text
-              style={{
-                color: Colors.WHITE,
-                textAlign: "center",
-                fontFamily: "outfit-Medium",
-                fontSize: 15,
-              }}
-            >
-              See your Plan
-            </Text>
-          </TouchableOpacity>
-        </View>
+    <View>
+      <Text style={styles.label}>
+        {featured.status.kind === "past" ? "Latest trip" : "Next trip"}
+      </Text>
+      <TripHeroCard
+        trip={featured}
+        onPress={() => openTrip(featured)}
+        onDelete={() => askDelete(featured)}
+      />
 
-        {/* Render remaining trips */}
-        {otherTrips?.map((trip, index) => (
-          <TouchableOpacity  onPress={() =>
-            router.push({
-              pathname: "trip-details",
-              params: {
-                trip: JSON.stringify(userTrips[index+1]),
-              },
-            })
-          } >
-            <UserTripCard key={index} trip={trip} docId={trip.docId} />
-          </TouchableOpacity>
-        ))}
-      </View>
+      {afterFeatured}
+
+      {others.length > 0 && (
+        <>
+          <Text style={[styles.label, styles.labelSpaced]}>
+            All trips <Text style={styles.count}>{others.length}</Text>
+          </Text>
+          <View style={styles.list}>
+            {others.map((trip) => (
+              <UserTripCard
+                key={trip.docId}
+                trip={trip}
+                onPress={() => openTrip(trip)}
+                onDelete={() => askDelete(trip)}
+              />
+            ))}
+          </View>
+        </>
+      )}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  label: {
+    fontFamily: "outfit-Bold",
+    fontSize: 20,
+    color: Colors.PRIMARY,
+    marginTop: 22,
+    marginBottom: 12,
+  },
+  labelSpaced: { marginTop: 28 },
+  count: { fontFamily: "outfit", color: Colors.GRAY },
+  list: { gap: 12 },
+});

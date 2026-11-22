@@ -1,139 +1,180 @@
-import { View, Text, TextInput, StyleSheet, SafeAreaView, TouchableOpacity, ToastAndroid } from 'react-native'
-import React, { useEffect, useState } from 'react'
+import {
+    View,
+    Text,
+    TextInput,
+    StyleSheet,
+    TouchableOpacity,
+    KeyboardAvoidingView,
+    ScrollView,
+    Platform,
+} from 'react-native'
+import { showToast } from "../../../utils/toast";
+import { SafeAreaView } from "react-native-safe-area-context";
+import React, { useState } from 'react'
 import { Colors } from '../../../constants/Colors'
-import { useNavigation, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { auth } from '../../../configs/FirebaseConfig';
 import { createUserWithEmailAndPassword } from 'firebase/auth';
 
-
 export default function SignUp() {
-    const navigation = useNavigation();
     const router = useRouter();
-    const [email, setEmail] = useState();
-    const [password, setPassword] = useState();
-    const [fullName, setFullName] = useState();
+    const [email, setEmail] = useState('');
+    const [password, setPassword] = useState('');
+    const [fullName, setFullName] = useState('');
 
-    useEffect(() => {
-        navigation.setOptions({
-            headerShown: false
-        })
-    })
-
-    const OnCreateAccount = () => {
-
-        if(!email&&!password&&!fullName){
-            ToastAndroid.show('Please enter all details', ToastAndroid.BOTTOM)
-            return ;
+    const onCreateAccount = () => {
+        if (!email.trim() || !password || !fullName.trim()) {
+            showToast('Please enter all details');
+            return;
         }
-        console.log(fullName,email,password)
-        createUserWithEmailAndPassword(auth, email, password)
-            .then((userCredential) => {
-                // Signed up 
-                const user = userCredential.user;
-                router.replace('/mytrip')
-                console.log(user)
+
+        createUserWithEmailAndPassword(auth, email.trim(), password)
+            .then(() => {
+                router.replace('/mytrip');
             })
             .catch((error) => {
-                const errorCode = error.code;
-                const errorMessage = error.message;
-                console.log(errorMessage, errorCode)
+                console.log(error.code, error.message);
+                if (error.code === 'auth/email-already-in-use') {
+                    showToast('This email is already registered');
+                } else if (error.code === 'auth/weak-password') {
+                    showToast('Password should be at least 6 characters');
+                } else if (error.code === 'auth/invalid-email') {
+                    showToast('Please enter a valid email');
+                } else {
+                    showToast(error.message);
+                }
             });
-    }
+    };
 
     return (
-        <SafeAreaView style={{
-            marginTop: 27,
-            backgroundColor: Colors.WHITE,
-            padding: 25,
-            paddingTop: 20,
-            height: '100%'
-        }}>
-            <TouchableOpacity onPress={() => router.back()}>
-                <Ionicons name="arrow-back" size={24} color="black" />
-            </TouchableOpacity>
-            <Text style={{
-                fontFamily: 'outfit-Bold',
-                fontSize: 28,
-            }}>Create New Account</Text>
-            {/* name */}
-            <View style={{
-                marginTop: 30,
-            }}>
-                <Text style={{
-                    fontFamily: 'outfit'
-                }}>Full Name</Text>
-                <TextInput style={styles.input}
-                    placeholder='Enter your name'
-                    onChangeText={(value) => setFullName(value)}>
+        <SafeAreaView style={styles.safe}>
+            <KeyboardAvoidingView
+                style={styles.flex}
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            >
+                <ScrollView
+                    contentContainerStyle={styles.content}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
+                >
+                    <TouchableOpacity
+                        onPress={() => router.back()}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                        style={styles.back}
+                    >
+                        <Ionicons name="arrow-back" size={24} color={Colors.PRIMARY} />
+                    </TouchableOpacity>
 
-                </TextInput>
-            </View>
-            {/* Email */}
-            <View style={{
-                marginTop: 30,
-            }}>
-                <Text style={{
-                    fontFamily: 'outfit'
-                }}>Email</Text>
-                <TextInput style={styles.input} 
-                placeholder='Enter your Email'
-                onChangeText={(value)=>setEmail(value)}
-                ></TextInput>
-            </View>
-            {/* Password */}
-            <View style={{
-                marginTop: 30,
-            }}>
-                <Text style={{
-                    fontFamily: 'outfit'
-                }}>Password</Text>
-                <TextInput secureTextEntry={true} 
-                style={styles.input} 
-                placeholder='Enter your Password'
-                onChangeText={(value)=>setPassword(value)}
-                ></TextInput>
-            </View>
-            {/* create acc */}
-            <TouchableOpacity 
-            onPress={OnCreateAccount()} 
-            style={{
-                padding: 15,
-                backgroundColor: Colors.PRIMARY,
-                borderRadius: 15,
-                marginTop: 50
-            
-            }}>
-                <Text style={{
-                    color: Colors.WHITE,
-                    textAlign: 'center'
-                }}>Create Account</Text>
-            </TouchableOpacity>
-            {/* create acc */}
-            <TouchableOpacity
-                onPress={() => router.replace('auth/Sign-in')}
-                style={{
-                    padding: 15,
-                    backgroundColor: Colors.WHITE,
-                    borderRadius: 15,
-                    marginTop: 20,
-                    borderWidth: 1
-                }}>
-                <Text style={{
-                    color: Colors.PRIMARY,
-                    textAlign: 'center'
-                }}>Sigh In</Text>
-            </TouchableOpacity>
+                    <Text style={styles.title}>Create New Account</Text>
+
+                    {/* Name */}
+                    <View style={styles.field}>
+                        <Text style={styles.label}>Full Name</Text>
+                        <TextInput
+                            value={fullName}
+                            onChangeText={setFullName}
+                            style={styles.input}
+                            placeholder='Enter your name'
+                            placeholderTextColor={Colors.GRAY}
+                            autoCapitalize='words'
+                            textContentType='name'
+                        />
+                    </View>
+
+                    {/* Email */}
+                    <View style={styles.field}>
+                        <Text style={styles.label}>Email</Text>
+                        <TextInput
+                            value={email}
+                            onChangeText={setEmail}
+                            style={styles.input}
+                            placeholder='Enter your Email'
+                            placeholderTextColor={Colors.GRAY}
+                            autoCapitalize='none'
+                            autoCorrect={false}
+                            keyboardType='email-address'
+                            textContentType='emailAddress'
+                        />
+                    </View>
+
+                    {/* Password */}
+                    <View style={styles.field}>
+                        <Text style={styles.label}>Password</Text>
+                        <TextInput
+                            value={password}
+                            onChangeText={setPassword}
+                            style={styles.input}
+                            placeholder='Enter your Password'
+                            placeholderTextColor={Colors.GRAY}
+                            secureTextEntry
+                            autoCapitalize='none'
+                            autoCorrect={false}
+                            textContentType='newPassword'
+                            returnKeyType='go'
+                            onSubmitEditing={onCreateAccount}
+                        />
+                    </View>
+
+                    <TouchableOpacity onPress={onCreateAccount} style={styles.primaryButton}>
+                        <Text style={styles.primaryButtonText}>Create Account</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                        onPress={() => router.replace('auth/Sign-in')}
+                        style={styles.secondaryButton}
+                    >
+                        <Text style={styles.secondaryButtonText}>Sign In</Text>
+                    </TouchableOpacity>
+                </ScrollView>
+            </KeyboardAvoidingView>
         </SafeAreaView>
     )
 }
 
 const styles = StyleSheet.create({
+    safe: { flex: 1, backgroundColor: Colors.WHITE },
+    flex: { flex: 1 },
+    content: { flexGrow: 1, padding: 25, paddingTop: 15 },
+    back: { alignSelf: 'flex-start', paddingVertical: 4 },
+    title: { fontFamily: 'outfit-Bold', fontSize: 28, marginTop: 10, color: Colors.PRIMARY },
+    field: { marginTop: 30 },
+    label: { fontFamily: 'outfit', fontSize: 14, color: Colors.PRIMARY, marginBottom: 6 },
     input: {
-        padding: 15,
+        height: 54,
+        paddingHorizontal: 15,
         borderWidth: 1,
         borderRadius: 15,
         borderColor: Colors.GRAY,
-        fontFamily: 'outfit'
-    }
+        fontFamily: 'outfit',
+        fontSize: 16,
+        color: Colors.PRIMARY,
+        backgroundColor: Colors.WHITE,
+    },
+    primaryButton: {
+        padding: 15,
+        backgroundColor: Colors.PRIMARY,
+        borderRadius: 15,
+        marginTop: 50,
+    },
+    primaryButtonText: {
+        color: Colors.WHITE,
+        textAlign: 'center',
+        fontFamily: 'outfit-Medium',
+        fontSize: 16,
+    },
+    secondaryButton: {
+        padding: 15,
+        backgroundColor: Colors.WHITE,
+        borderRadius: 15,
+        marginTop: 20,
+        borderWidth: 1,
+        borderColor: Colors.PRIMARY,
+    },
+    secondaryButtonText: {
+        color: Colors.PRIMARY,
+        textAlign: 'center',
+        fontFamily: 'outfit-Medium',
+        fontSize: 16,
+    },
 })

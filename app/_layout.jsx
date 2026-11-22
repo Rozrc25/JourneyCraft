@@ -1,7 +1,14 @@
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
-import {CreateTripContext} from "./../context/CreateTripContext";
+import { StatusBar } from "expo-status-bar";
+import { Appearance } from "react-native";
+import { CreateTripContext } from "./../context/CreateTripContext";
+import { TripGenerationProvider } from "./../context/TripGenerationContext";
 import { useState } from "react";
+
+// The app is designed for a light theme. Without this, an iPhone in dark mode
+// renders default text and TextInput text/placeholder in white on our white screens.
+Appearance.setColorScheme("light");
 
 export default function RootLayout() {
   useFonts({
@@ -13,17 +20,17 @@ export default function RootLayout() {
   const [tripData, setTripData] = useState([]);
   return (
     <CreateTripContext.Provider value={{ tripData, setTripData }}>
-      <Stack
-        screenOptions={{
-          headerShown: false,
-        }}
-      >
-        {/* <Stack.Screen name="index" options={{
-        headerShown:false
-      }}/>
-     */}
-        <Stack.Screen name="(tabs)" />
-      </Stack>
+      {/* Outlives every screen, so trip generation keeps running in the background. */}
+      <TripGenerationProvider>
+        <StatusBar style="dark" />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+          }}
+        >
+          <Stack.Screen name="(tabs)" />
+        </Stack>
+      </TripGenerationProvider>
     </CreateTripContext.Provider>
   );
 }

@@ -1,105 +1,90 @@
-import {
-  View,
-  Text,
-  SafeAreaView,
-  FlatList,
-  TouchableOpacity,
-} from "react-native";
-import React, { useEffect, useState } from "react";
-import { Link, useNavigation } from "expo-router";
+import { Text, FlatList, TouchableOpacity, StyleSheet } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import React, { useContext, useEffect, useState } from "react";
+import { useNavigation, useRouter } from "expo-router";
 import { Colors } from "../../constants/Colors";
+import { lightHeader } from "../../constants/headerOptions";
 import { SelectTravelerList } from "../../constants/Options";
 import OptionCard from "../../components/CreateTrip/OptionCard";
-import { useContext } from "react";
 import { CreateTripContext } from "../../context/CreateTripContext";
+import { showToast } from "../../utils/toast";
 
-export default function selectTraveler() {
+export default function SelectTraveler() {
   const navigation = useNavigation();
+  const router = useRouter();
   const [selectedTraveler, setSelectedTraveler] = useState();
   const { tripData, setTripData } = useContext(CreateTripContext);
 
   useEffect(() => {
-    navigation.setOptions({
-      headerShown: true,
-      headerTransparent: true,
-      headerTitle: "",
-    });
+    navigation.setOptions(lightHeader());
   }, []);
 
   useEffect(() => {
     setTripData({ ...tripData, travelerCount: selectedTraveler });
   }, [selectedTraveler]);
 
+  const onContinue = () => {
+    if (!selectedTraveler) {
+      showToast("Select who is traveling");
+      return;
+    }
+    router.push("/create-trip/select-dates");
+  };
+
   return (
-    <SafeAreaView
-      style={{
-        padding: 25,
-        paddingTop: 50,
-        backgroundColor: Colors.WHITE,
-        height: "100%",
-        marginTop: 28,
-      }}
-    >
-      <Text
-        style={{
-          fontSize: 30,
-          fontFamily: "outfit-Bold",
-          marginTop: 5,
-        }}
-      >
-        Who's Traveling
-      </Text>
+    <SafeAreaView style={styles.container} edges={["bottom", "left", "right"]}>
+      <Text style={styles.title}>Who's Traveling</Text>
+      <Text style={styles.subtitle}>Choose Your Traveler</Text>
 
-      <View
-        style={{
-          marginTop: 15,
-        }}
-      >
-        <Text
-          style={{
-            fontSize: 23,
-            fontFamily: "outfit-Bold",
-          }}
-        >
-          Choose Your Traveler
-        </Text>
-        <FlatList
-          data={SelectTravelerList}
-          renderItem={({ item, index }) => (
-            <TouchableOpacity
-              onPress={() => setSelectedTraveler(item)}
-              style={{
-                marginVertical: 10,
-              }}
-            >
-              <OptionCard option={item} selectedOption={selectedTraveler} />
-            </TouchableOpacity>
-          )}
-        />
-      </View>
-
-      <TouchableOpacity
-        style={{
-          padding: 15,
-          backgroundColor: Colors.PRIMARY,
-          borderRadius: 15,
-        }}
-      >
-        <Link href={'/create-trip/select-dates'} style={{
-          textAlign:'center'
-        }}>
-          <Text
-            style={{
-              textAlign: "center",
-              color: Colors.WHITE,
-              fontFamily: "outfit-Medium",
-              fontSize: 18,
-            }}
+      <FlatList
+        style={styles.list}
+        data={SelectTravelerList}
+        keyExtractor={(item) => String(item.id)}
+        showsVerticalScrollIndicator={false}
+        renderItem={({ item }) => (
+          <TouchableOpacity
+            onPress={() => setSelectedTraveler(item)}
+            style={styles.option}
           >
-            Continue
-          </Text>
-        </Link>
+            <OptionCard option={item} selectedOption={selectedTraveler} />
+          </TouchableOpacity>
+        )}
+      />
+
+      <TouchableOpacity onPress={onContinue} style={styles.button}>
+        <Text style={styles.buttonText}>Continue</Text>
       </TouchableOpacity>
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.WHITE,
+    paddingHorizontal: 25,
+    paddingTop: 5,
+    paddingBottom: 15,
+  },
+  title: { fontSize: 30, fontFamily: "outfit-Bold", color: Colors.PRIMARY },
+  subtitle: {
+    fontSize: 22,
+    fontFamily: "outfit-Bold",
+    color: Colors.PRIMARY,
+    marginTop: 15,
+  },
+  list: { flex: 1, marginTop: 5 },
+  option: { marginVertical: 8 },
+  button: {
+    padding: 15,
+    backgroundColor: Colors.PRIMARY,
+    borderRadius: 15,
+    marginTop: 10,
+  },
+  buttonText: {
+    textAlign: "center",
+    color: Colors.WHITE,
+    fontFamily: "outfit-Medium",
+    fontSize: 18,
+  },
+});

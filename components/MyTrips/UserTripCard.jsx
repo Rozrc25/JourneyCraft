@@ -1,142 +1,85 @@
-import { View, Text, Image, Alert } from "react-native";
+import { View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
 import React from "react";
-import moment from "moment";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Colors } from "../../constants/Colors";
-import { TouchableOpacity } from "react-native";
-import { deleteDoc, doc } from "firebase/firestore";
-import { db } from "../../configs/FirebaseConfig";
 
-export default function UserTripCard({ trip, docId, onDelete }) {
-  const tripData = JSON.parse(trip.tripData);
-  
-  console.log(trip.docId);
- 
-  const handleDelete = async () => {
-    if (!docId) {
-      console.error("Error: docId is undefined");
-      Alert.alert("Error", "Unable to delete trip. Missing document ID.");
-      return;
-    }
+const TONES = {
+  upcoming: { bg: "#e8f0fe", text: "#1a56c4" },
+  live: { bg: "#e6f4ea", text: "#1e8e3e" },
+  past: { bg: "#f1f1f1", text: "#777" },
+};
 
-    try {
-      console.log("Deleting trip with docId:", trip.docId);
-      await deleteDoc(doc(db, "UserTrips", docId)); // Ensure 'trips' is the correct collection name
-      Alert.alert("Trip Deleted", "The trip has been successfully deleted.");
-      if (onDelete) {
-        onDelete(docId); // Optional callback to remove the trip from the UI
-      }
-    } catch (error) {
-      console.error("Error deleting trip: ", error);
-      Alert.alert("Error", "There was an error deleting the trip.");
-    }
-  };
-  const confirmDelete = () => {
-    Alert.alert("Delete Trip", "Are you sure you want to delete this trip?", [
-      {
-        text: "Cancel",
-        style: "cancel",
-      },
-      {
-        text: "Delete",
-        onPress: handleDelete,
-        style: "destructive",
-      },
-    ]);
-  };
+/** Compact row card for a trip in the "All trips" list. */
+export default function UserTripCard({ trip, onPress, onDelete }) {
+  const tone = TONES[trip.status.kind];
 
   return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        marginTop: 15,
-        padding: 10,
-        backgroundColor: "#f5f5f5",
-        borderRadius: 10,
-      }}
-    >
-      {tripData?.locationInfo?.photoRef ? (
-        <Image
-          style={{
-            width: 100,
-            height: 100,
-            borderRadius: 10,
-            marginRight: 15,
-          }}
-          source={{
-            uri:
-              "https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photo_reference=" +
-              tripData.locationInfo.photoRef +
-              "&key=" +
-              process.env.EXPO_PUBLIC_GOOGLE_MAP_KEY,
-          }}
-        />
+    <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={styles.card}>
+      {trip.photoUri ? (
+        <Image source={{ uri: trip.photoUri }} style={styles.image} />
       ) : (
-        <Image
-          source={require("./../../assets/images/abu dhabi.jpg")}
-          style={{
-            width: 100,
-            height: 100,
-            borderRadius: 10,
-            marginRight: 15,
-          }}
-        />
+        <View style={[styles.image, styles.noImage]}>
+          <Text style={styles.noImageEmoji}>🌍</Text>
+        </View>
       )}
-      <View style={{ flex: 1 }}>
-        <Text
-          style={{
-            fontFamily: "outfit-Medium",
-            fontSize: 16,
-            marginBottom: 5,
-          }}
-        >
-          {tripData?.locationInfo?.name || "Unknown Destination"}
+
+      <View style={styles.info}>
+        <Text style={styles.name} numberOfLines={1}>
+          {trip.name}
         </Text>
-        <Text
-          style={{
-            fontFamily: "outfit",
-            fontSize: 14,
-            color: Colors.GRAY,
-          }}
-        >
-          {tripData?.startDate
-            ? `Start Date: ${moment
-                .utc(tripData.startDate)
-                .format("Do MMM YYYY")} `
-            : "Start Date: Not Available"}
+        <Text style={styles.meta} numberOfLines={1}>
+          {trip.dateRange}
         </Text>
-        <Text
-          style={{
-            fontFamily: "outfit",
-            fontSize: 14,
-            color: Colors.GRAY,
-          }}
-        >
-          {tripData?.endDate
-            ? `End Date: ${moment.utc(tripData.endDate).format("Do MMM YYYY")}`
-            : "End Date: Not Available"}
-        </Text>
-        <Text
-          style={{
-            fontFamily: "outfit",
-            fontSize: 14,
-            color: Colors.GRAY,
-          }}
-        >
-          {tripData?.travelerCount?.title}
-        </Text>
-        <TouchableOpacity
-          onPress={confirmDelete}
-          style={{
-            position: "absolute",
-            marginTop: 70,
-            marginLeft: 150,
-          }}
-        >
-          <Ionicons name="trash" size={24} color="black" />
-        </TouchableOpacity>
+        <View style={styles.tagRow}>
+          {trip.status.label && tone ? (
+            <View style={[styles.tag, { backgroundColor: tone.bg }]}>
+              <Text style={[styles.tagText, { color: tone.text }]}>{trip.status.label}</Text>
+            </View>
+          ) : null}
+          {trip.traveler ? (
+            <Text style={styles.traveler} numberOfLines={1}>
+              {trip.travelerIcon} {trip.traveler}
+            </Text>
+          ) : null}
+        </View>
       </View>
-    </View>
+
+      <TouchableOpacity
+        onPress={onDelete}
+        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+        accessibilityLabel="Delete trip"
+        style={styles.delete}
+      >
+        <Ionicons name="trash-outline" size={20} color={Colors.GRAY} />
+      </TouchableOpacity>
+    </TouchableOpacity>
   );
 }
+
+const styles = StyleSheet.create({
+  card: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 10,
+    backgroundColor: Colors.WHITE,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#eee",
+    shadowColor: "#000",
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
+  },
+  image: { width: 82, height: 82, borderRadius: 14, marginRight: 14 },
+  noImage: { backgroundColor: Colors.LIGHT_GRAY, alignItems: "center", justifyContent: "center" },
+  noImageEmoji: { fontSize: 30 },
+  info: { flex: 1, gap: 3 },
+  name: { fontFamily: "outfit-Bold", fontSize: 17, color: Colors.PRIMARY },
+  meta: { fontFamily: "outfit", fontSize: 13, color: Colors.GRAY },
+  tagRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 2 },
+  tag: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 10 },
+  tagText: { fontFamily: "outfit-Bold", fontSize: 11 },
+  traveler: { flexShrink: 1, fontFamily: "outfit", fontSize: 12, color: Colors.GRAY },
+  delete: { paddingLeft: 10, paddingVertical: 6 },
+});

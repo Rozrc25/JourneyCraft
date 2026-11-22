@@ -7,5 +7,6 @@ export const GetPhotoRef = async (placeName) => {
   );
 
   const result = await resp.json();
+  console.log('result',result);
   return result;
 };

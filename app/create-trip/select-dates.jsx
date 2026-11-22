@@ -1,32 +1,29 @@
-import { View, Text, ToastAndroid } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { showToast } from "../../utils/toast";
 import React, { useContext, useEffect, useState } from "react";
-import { Link, useNavigation, useRouter } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
 import { Colors } from "../../constants/Colors";
+import { lightHeader } from "../../constants/headerOptions";
 import CalendarPicker from "react-native-calendar-picker";
-import { TouchableOpacity } from "react-native";
 import moment from "moment";
 import { CreateTripContext } from "../../context/CreateTripContext";
 
-
-export default function selectDates() {
+export default function SelectDates() {
   const navigation = useNavigation();
   const [startDate, setStartDate] = useState();
   const [endDate, setEndDate] = useState();
-  const {tripData,setTripData}=useContext(CreateTripContext);
+  const { tripData, setTripData } = useContext(CreateTripContext);
   const router = useRouter();
 
   useEffect(() => {
-    navigation.setOptions({
-      headerShown: true,
-      headerTransparent: true,
-      headerTitle: "",
-    });
+    navigation.setOptions(lightHeader());
   }, []);
-
 
   const onDateChange = (date, type) => {
     if (type === "START_DATE") {
       setStartDate(moment(date));
+      setEndDate(undefined);
     } else if (type === "END_DATE") {
       setEndDate(moment(date));
     }
@@ -34,50 +31,31 @@ export default function selectDates() {
 
   const onDateSelectionContinue = () => {
     if (!startDate || !endDate) {
-      ToastAndroid.show("Please Select Start and End Dates", ToastAndroid.LONG);
+      showToast("Please Select Start and End Dates");
       return;
     }
     const totalNoOfDays = endDate.diff(startDate, "days");
-    console.log(totalNoOfDays+1);
     setTripData({
-        ...tripData,
-        startDate: startDate,
-        endDate: endDate,
-        totalNoOfDays:totalNoOfDays+1
+      ...tripData,
+      startDate: startDate,
+      endDate: endDate,
+      totalNoOfDays: totalNoOfDays + 1,
     });
 
-    router.push('/create-trip/select-budget');
+    router.push("/create-trip/select-budget");
   };
 
   return (
-    <View
-      style={{
-        marginTop: 28,
-        padding: 20,
-        paddingTop: 70,
-        backgroundColor: Colors.WHITE,
-        height: "100%",
-      }}
-    >
-      <Text
-        style={{
-          fontSize: 30,
-          fontFamily: "outfit-Bold",
-        }}
-      >
-        Travel Dates
-      </Text>
+    <SafeAreaView style={styles.container} edges={["bottom", "left", "right"]}>
+      <Text style={styles.title}>Travel Dates</Text>
 
-      <View
-        style={{
-          marginTop: 25,
-        }}
-      >
+      <View style={styles.calendar}>
         <CalendarPicker
           onDateChange={onDateChange}
           allowRangeSelection={true}
           minDate={new Date()}
           maxRangeDuration={9}
+          textStyle={{ fontFamily: "outfit", color: Colors.PRIMARY }}
           selectedRangeStyle={{
             backgroundColor: Colors.PRIMARY,
           }}
@@ -86,25 +64,33 @@ export default function selectDates() {
           }}
         />
       </View>
-      <TouchableOpacity
-        onPress={onDateSelectionContinue}
-        style={{
-          padding: 15,
-          backgroundColor: Colors.PRIMARY,
-          borderRadius: 15,
-        }}
-      >
-        <Text
-          style={{
-            textAlign: "center",
-            color: Colors.WHITE,
-            fontFamily: "outfit-Medium",
-            fontSize: 18,
-          }}
-        >
-          Continue
-        </Text>
+
+      <TouchableOpacity onPress={onDateSelectionContinue} style={styles.button}>
+        <Text style={styles.buttonText}>Continue</Text>
       </TouchableOpacity>
-    </View>
+    </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.WHITE,
+    paddingHorizontal: 20,
+    paddingTop: 5,
+    paddingBottom: 15,
+  },
+  title: { fontSize: 30, fontFamily: "outfit-Bold", color: Colors.PRIMARY },
+  calendar: { flex: 1, marginTop: 20 },
+  button: {
+    padding: 15,
+    backgroundColor: Colors.PRIMARY,
+    borderRadius: 15,
+  },
+  buttonText: {
+    textAlign: "center",
+    color: Colors.WHITE,
+    fontFamily: "outfit-Medium",
+    fontSize: 18,
+  },
+});
