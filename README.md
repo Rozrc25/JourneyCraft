@@ -4,7 +4,7 @@
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
-<a href='https://github.com/Rozrc25/JourneyCraft/releases/download/v2.0/JourneyCraft.apk'>Downlode App</a>
+<a href='https://github.com/Rozrc25/JourneyCraft/releases/tag/v2.2'>Downlode App</a>
 
 <img src="https://ap-south-1.graphassets.com/cluin4dk5034i08pibocl0kui/cm0dz8m7u00gk08pkj8ob3v4n" width="300" height="300">
 ![adaptive-icon](https://github.com/user-attachments/assets/5e72e39a-c556-4108-a0f1-fef3e10ea3b8=250x250)
